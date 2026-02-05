@@ -11,6 +11,11 @@ import {
   Pencil,
   ArrowRight,
   CarFront,
+  Loader2,
+  Star,
+  Phone,
+  MessageSquare,
+  Navigation,
   type LucideIcon,
 } from "lucide-react";
 
@@ -31,6 +36,16 @@ const rideOptions = [
   { name: "XL", eta: "8 min", price: "$24.75" },
   { name: "Premium", eta: "6 min", price: "$32.00" },
 ];
+
+const mockDriver = {
+  name: "Marcus J.",
+  rating: 4.9,
+  car: "Toyota Camry",
+  color: "Silver",
+  plate: "7ABC123",
+  eta: "3 min",
+  initials: "MJ",
+};
 
 function LocationRow({
   icon: Icon,
@@ -82,7 +97,29 @@ function LocationRow({
   );
 }
 
-type DrawerState = "collapsed" | "search" | "rides";
+function StarRating({
+  rating,
+  onRate,
+}: {
+  rating: number;
+  onRate: (r: number) => void;
+}) {
+  return (
+    <div className="flex gap-2 justify-center">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <button key={star} onClick={() => onRate(star)}>
+          <Star
+            size={32}
+            className={star <= rating ? "text-primary" : "text-muted-foreground/30"}
+            fill={star <= rating ? "currentColor" : "none"}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type DrawerState = "collapsed" | "search" | "rides" | "finding" | "driver-found" | "in-ride" | "completed";
 
 export default function Go() {
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -93,6 +130,7 @@ export default function Go() {
   const [destination, setDestination] = useState("");
   const [panelHeight, setPanelHeight] = useState<number | undefined>(undefined);
   const [selectedRide, setSelectedRide] = useState(0);
+  const [userRating, setUserRating] = useState(0);
 
   const measureAndSet = useCallback(() => {
     if (panelRef.current) {
@@ -128,6 +166,13 @@ export default function Go() {
     };
   }, []);
 
+  // Auto-advance from finding to driver-found after 2s
+  useEffect(() => {
+    if (drawerState !== "finding") return;
+    const timer = setTimeout(() => setDrawerState("driver-found"), 2000);
+    return () => clearTimeout(timer);
+  }, [drawerState]);
+
   const handleSelectHistory = (name: string) => {
     setDestination(name);
   };
@@ -135,6 +180,25 @@ export default function Go() {
   const handleGo = () => {
     if (!destination) return;
     setDrawerState("rides");
+  };
+
+  const handleConfirmRide = () => {
+    setDrawerState("finding");
+  };
+
+  const handleStartRide = () => {
+    setDrawerState("in-ride");
+  };
+
+  const handleCompleteRide = () => {
+    setDrawerState("completed");
+  };
+
+  const handleSubmitRating = () => {
+    setDrawerState("collapsed");
+    setDestination("");
+    setSelectedRide(0);
+    setUserRating(0);
   };
 
   const handleBackdropClick = () => {
@@ -164,6 +228,7 @@ export default function Go() {
         style={{ height: drawerState === "search" ? "95%" : "fit-content" }}
       >
         <div ref={contentRef} className="p-4 pt-6 space-y-1 flex-1 overflow-y-auto">
+          {/* COLLAPSED */}
           {drawerState === "collapsed" && (
             <>
               <div className="rounded-lg border border-border overflow-hidden">
@@ -196,6 +261,7 @@ export default function Go() {
             </>
           )}
 
+          {/* SEARCH */}
           {drawerState === "search" && (
             <>
               <div className="rounded-lg border border-border overflow-hidden">
@@ -230,6 +296,7 @@ export default function Go() {
             </>
           )}
 
+          {/* RIDES */}
           {drawerState === "rides" && (
             <>
               <p className="text-base font-semibold px-1">Choose a ride</p>
@@ -256,14 +323,118 @@ export default function Go() {
               </div>
             </>
           )}
+
+          {/* FINDING DRIVER */}
+          {drawerState === "finding" && (
+            <div className="flex flex-col items-center py-8 gap-4">
+              <Loader2 className="text-primary animate-spin" size={40} />
+              <p className="text-sm font-medium">Finding your driver...</p>
+              <p className="text-xs text-muted-foreground">This usually takes a few seconds</p>
+            </div>
+          )}
+
+          {/* DRIVER FOUND */}
+          {drawerState === "driver-found" && (
+            <div className="space-y-4">
+              <p className="text-base font-semibold px-1">Driver en route</p>
+              <div className="flex items-center gap-3 px-1">
+                <div className="w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg font-semibold">
+                  {mockDriver.initials}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium">{mockDriver.name}</p>
+                    <div className="flex items-center gap-0.5">
+                      <Star size={12} className="text-primary" fill="currentColor" />
+                      <span className="text-xs text-muted-foreground">{mockDriver.rating}</span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{mockDriver.color} {mockDriver.car} · {mockDriver.plate}</p>
+                </div>
+                <p className="text-sm font-semibold text-primary">{mockDriver.eta}</p>
+              </div>
+              <div className="border-t border-input" />
+              <div className="flex items-center gap-3 px-1">
+                <Navigation size={16} className="text-muted-foreground" />
+                <p className="text-xs text-muted-foreground truncate">{destination}</p>
+              </div>
+              <div className="flex gap-2 px-1">
+                <button className="flex-1 flex items-center justify-center gap-2 rounded-lg border border-input py-2.5 text-sm font-medium hover:bg-muted">
+                  <Phone size={16} />
+                  Call
+                </button>
+                <button className="flex-1 flex items-center justify-center gap-2 rounded-lg border border-input py-2.5 text-sm font-medium hover:bg-muted">
+                  <MessageSquare size={16} />
+                  Message
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* IN RIDE */}
+          {drawerState === "in-ride" && (
+            <div className="space-y-4">
+              <p className="text-base font-semibold px-1">On your way</p>
+              <div className="flex items-center gap-3 px-1">
+                <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold">
+                  {mockDriver.initials}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium">{mockDriver.name}</p>
+                  <p className="text-xs text-muted-foreground">{mockDriver.color} {mockDriver.car}</p>
+                </div>
+              </div>
+              <div className="border-t border-input" />
+              <div className="flex items-center gap-3 px-1">
+                <Navigation size={16} className="text-primary" />
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">Heading to</p>
+                  <p className="text-sm font-medium truncate">{destination}</p>
+                </div>
+              </div>
+              <div className="rounded-lg bg-muted px-3 py-2 flex items-center justify-between">
+                <p className="text-xs text-muted-foreground">Estimated arrival</p>
+                <p className="text-sm font-semibold">12 min</p>
+              </div>
+            </div>
+          )}
+
+          {/* COMPLETED */}
+          {drawerState === "completed" && (
+            <div className="space-y-4">
+              <div className="text-center space-y-1">
+                <p className="text-base font-semibold">Ride complete</p>
+                <p className="text-xs text-muted-foreground">You arrived at {destination}</p>
+              </div>
+              <div className="border-t border-input" />
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold">
+                    {mockDriver.initials}
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">{mockDriver.name}</p>
+                    <p className="text-xs text-muted-foreground">{mockDriver.car}</p>
+                  </div>
+                </div>
+                <p className="text-sm font-semibold">{rideOptions[selectedRide].price}</p>
+              </div>
+              <div className="border-t border-input" />
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-center">How was your ride?</p>
+                <StarRating rating={userRating} onRate={setUserRating} />
+              </div>
+            </div>
+          )}
         </div>
 
+        {/* BOTTOM BUTTONS */}
         {drawerState === "search" && (
           <div className="p-4 pt-0">
             <button
               onClick={handleGo}
               disabled={!destination}
-              className="w-full rounded-lg bg-primary text-primary-foreground py-3 text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full rounded-lg bg-gradient-to-b from-[#7B5BC7] to-[#5B36AF] text-primary-foreground py-3 text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Go
             </button>
@@ -272,8 +443,45 @@ export default function Go() {
 
         {drawerState === "rides" && (
           <div className="p-4 pt-0">
-            <button className="w-full rounded-lg bg-primary text-primary-foreground py-3 text-sm font-semibold hover:opacity-90">
+            <button
+              onClick={handleConfirmRide}
+              className="w-full rounded-lg bg-gradient-to-b from-[#7B5BC7] to-[#5B36AF] text-primary-foreground py-3 text-sm font-semibold hover:opacity-90"
+            >
               Confirm {rideOptions[selectedRide].name} · {rideOptions[selectedRide].price}
+            </button>
+          </div>
+        )}
+
+        {drawerState === "driver-found" && (
+          <div className="p-4 pt-0">
+            <button
+              onClick={handleStartRide}
+              className="w-full rounded-lg bg-gradient-to-b from-[#7B5BC7] to-[#5B36AF] text-primary-foreground py-3 text-sm font-semibold hover:opacity-90"
+            >
+              Start Ride
+            </button>
+          </div>
+        )}
+
+        {drawerState === "in-ride" && (
+          <div className="p-4 pt-0">
+            <button
+              onClick={handleCompleteRide}
+              className="w-full rounded-lg bg-gradient-to-b from-[#7B5BC7] to-[#5B36AF] text-primary-foreground py-3 text-sm font-semibold hover:opacity-90"
+            >
+              Complete Ride
+            </button>
+          </div>
+        )}
+
+        {drawerState === "completed" && (
+          <div className="p-4 pt-0">
+            <button
+              onClick={handleSubmitRating}
+              disabled={userRating === 0}
+              className="w-full rounded-lg bg-gradient-to-b from-[#7B5BC7] to-[#5B36AF] text-primary-foreground py-3 text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Submit
             </button>
           </div>
         )}
