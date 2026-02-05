@@ -27,7 +27,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased flex items-center justify-center bg-black h-dvh`}
       >
-        <div className="h-full aspect-[402/874] overflow-hidden relative">
+        <div id="iphone-container" className="h-full aspect-[402/874] overflow-hidden relative">
           {children}
         </div>
       </body>
