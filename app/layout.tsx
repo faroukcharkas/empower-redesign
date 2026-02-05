@@ -25,9 +25,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased flex items-center justify-center bg-black h-dvh`}
       >
-        {children}
+        <div className="h-full aspect-[402/874] overflow-hidden relative">
+          {children}
+        </div>
       </body>
     </html>
   );
